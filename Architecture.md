@@ -1,7 +1,10 @@
 # Architecture
 
 PAMv2 is, today, two programs in one repository. This page shows what each is made of, the path
-a request takes through it, and where the code is.
+a request takes through it, and where the code is. The repository's
+[architecture document](https://github.com/morandeirachema/PAMv2/blob/main/docs/ARCHITECTURE.md)
+says the same at more depth: the trust zones both programs share, the properties every request
+keeps, data and keys, and where each question is answered in detail.
 
 ## The two programs
 
@@ -22,7 +25,7 @@ flowchart TB
         saudit["Audit trail"]
     end
 
-    subgraph broker["pamvmcp"]
+    subgraph broker["pam-broker"]
         mcp["MCP front door /mcp"]
         pol["Policy · approvals"]
         tools["Tools<br/>ssh_exec · db_query · http_call · k8s_* · winrm_exec"]
@@ -59,6 +62,22 @@ flowchart TB
 
 They do not talk to each other yet, and do not share a database.
 
+## Where the code is
+
+One Go module, `github.com/morandeirachema/pamv2`, with one `go.mod` at the root:
+
+| | The server | The agent broker |
+|---|---|---|
+| Programs | `cmd/pam-server`, `cmd/pam-agent` | `agentbroker/cmd/` |
+| Packages | `internal/`, 61 of them | `agentbroker/internal/`, 38 of them |
+| Database | 48 tables, 77 migrations | 33 tables, 41 migrations |
+
+Seventeen packages have the same name in both trees (`vault`, `store`, `auth`, `policy`,
+`broker`, `mcp`, `auditchain` and ten more), and no file is identical. Go's `internal` rule sets
+the direction of the merge: the agent broker may import the root's packages and the root cannot
+import the agent broker's, so the shared core grows at the root and `agentbroker/internal/` only
+shrinks. Today neither imports the other.
+
 ## A person's session, step by step
 
 ```mermaid
@@ -84,7 +103,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant A as Agent
-    participant B as pamvmcp
+    participant B as pam-broker
     participant H as Human approver
     participant T as Target
     A->>B: tools/call ssh_exec {target, command}
@@ -124,6 +143,7 @@ Shared code will live in the root `internal/`; `agentbroker/internal/` shrinks u
 
 ## Where to read more
 
+- Both programs together: the [architecture document](https://github.com/morandeirachema/PAMv2/blob/main/docs/ARCHITECTURE.md).
 - The server: [high-level](https://github.com/morandeirachema/PAMv2/blob/main/docs/ARCHITECTURE-HIGH-LEVEL.md)
   and [low-level](https://github.com/morandeirachema/PAMv2/blob/main/docs/ARCHITECTURE-LOW-LEVEL.md)
   architecture, [generated diagrams](https://github.com/morandeirachema/PAMv2/blob/main/docs/ARCHITECTURE-DIAGRAMS.md),
