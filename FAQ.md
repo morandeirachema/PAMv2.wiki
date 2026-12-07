@@ -12,8 +12,9 @@ management works, and do not put real privileged credentials in it.
 **Is it one program or two?**
 One binary, `pam-server`, with two halves: the server, for people, and the agent broker, for AI
 agents, which it runs when its policy file is set. Until Phase 7 the agent broker was a program
-of its own, `pam-broker`. The [roadmap](Roadmap-and-Status) merges them in seven phases, and
-both keep working after each; its last step folds the agent broker's documents into the root.
+of its own, `pam-broker`. The [roadmap](Roadmap-and-Status) merged them in seven phases, and
+both kept working after each; the last step put the agent broker's documents and examples in
+the repository's own `docs/` and `deploy/`.
 
 **Do I need both?**
 No. Each runs on its own. If only people need access, run the server. If only agents do, run
